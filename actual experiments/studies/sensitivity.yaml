@@ -1,0 +1,53 @@
+# Paired seeds reuse workloads across factor values. Overrides use source YAML units.
+# Keep communication cases separate from parameter-sheet fixed-duration baselines.
+schema_version: 1
+name: proposal_sensitivity
+experiments:
+  - name: network_10gbps
+    config: ../configs/training_network.yaml
+    overrides: {cluster: {network: {inter_node_gbps: 10}}}
+  - name: network_50gbps
+    config: ../configs/training_network.yaml
+    overrides: {cluster: {network: {inter_node_gbps: 50}}}
+  - name: network_200gbps
+    config: ../configs/training_network.yaml
+    overrides: {cluster: {network: {inter_node_gbps: 200}}}
+  # PUE alone affects energy, not latency/utilization. Values are sensitivity assumptions.
+  - name: cooling_pue_140
+    config: ../configs/training_network.yaml
+    overrides: {cluster: {cooling: {pue: 1.40}}}
+  - name: cooling_pue_115
+    config: ../configs/training_network.yaml
+    overrides: {cluster: {cooling: {pue: 1.15}}}
+  - name: cooling_pue_110
+    config: ../configs/training_network.yaml
+    overrides: {cluster: {cooling: {pue: 1.10}}}
+  # Capacity study holds offered demand fixed; increasing GPU count need not improve utilization.
+  - name: capacity_8gpus
+    config: ../configs/training_bursty.yaml
+  - name: capacity_16gpus
+    config: ../configs/training_bursty.yaml
+    overrides:
+      cluster:
+        nodes:
+          - {id: node-0, type: synthetic, gpus: 4, memory_gb: 40}
+          - {id: node-1, type: synthetic, gpus: 4, memory_gb: 40}
+          - {id: node-2, type: synthetic, gpus: 4, memory_gb: 40}
+          - {id: node-3, type: synthetic, gpus: 4, memory_gb: 40}
+  - name: capacity_32gpus
+    config: ../configs/training_bursty.yaml
+    overrides:
+      cluster:
+        nodes:
+          - {id: node-0, type: synthetic, gpus: 4, memory_gb: 40}
+          - {id: node-1, type: synthetic, gpus: 4, memory_gb: 40}
+          - {id: node-2, type: synthetic, gpus: 4, memory_gb: 40}
+          - {id: node-3, type: synthetic, gpus: 4, memory_gb: 40}
+          - {id: node-4, type: synthetic, gpus: 4, memory_gb: 40}
+          - {id: node-5, type: synthetic, gpus: 4, memory_gb: 40}
+          - {id: node-6, type: synthetic, gpus: 4, memory_gb: 40}
+          - {id: node-7, type: synthetic, gpus: 4, memory_gb: 40}
+  # Common 2,000-minute cutoff: unfinished jobs remain visible in results.
+  - name: common_horizon_mixed
+    config: ../configs/training_mixed.yaml
+    overrides: {simulation: {horizon: 2000}}

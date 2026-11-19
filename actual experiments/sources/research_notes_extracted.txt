@@ -1,0 +1,231 @@
+<PARSED TEXT FOR PAGE: 1 / 6>
+Job Scheduling Scenarios
+GPU Heavy Scenarios
+   -​ List coming soon…
+Heterogenous Computing (CPU + GPU scenarios)
+   -​ Autonomous Driving:
+           -​ CPU: Coordinates sensor inputs, runs tracking logic, and manages safety-critical
+               fail-safes.
+           -​ GPU: Processes live camera/LiDAR feeds using deep neural networks for object
+               detection.
+   -​ AI Inference Deployments:
+           -​ CPU: Handles incoming user requests, manages API routing, tokenizes text, and
+               formats final outputs.
+           -​ GPU: Executes the core neural network layers to generate the prediction or text
+               tokens.
+   -​ Reinforcement Learning:
+           -​ CPU: Simulates the game or physics environment (e.g., robotics simulation) to
+               see what happens.
+           -​ GPU: Optimizes the agent's "brain" (policy network) based on the simulation
+               results.
+Next steps:
+Determine the typical time and complexity of the CPU/GPU tasks to determine how we can best
+simulate task scheduling.
+
+Job Specific Metrics to analyze:
+   -​ Job duration
+   -​ Queue wait time
+   -​ Resulting GPU utilization
+
+Sources:
+1) https://researchcomputing.princeton.edu/support/knowledge-base/gpu-computing
+2) https://dl.acm.org/doi/full/10.1145/3708035.3736010 -> this paper focuses on analyzing
+imbalance in gpu utilization depending on job specific metrics. We arent measuring imbalance
+but super great structure to maybe model our case study and simulation around (eg. using
+similar job metrics)
+
+
+
+Algorithms:
+
+   1.​ A comprehensive survey of algorithms for GPU scheduling
+
+
+Cross-paradigm empirical comparison of general GPU scheduling algorithms:
+<PARSED TEXT FOR PAGE: 2 / 6>
+Brief summary of suitability of different algorithms for different scenarios:
+    1.​ In the offline deterministic setting: - exact optimization algorithms (DP and MILP) are
+        best - even greedy can deviate heavily.
+    2.​ Online DL training with unknown, highly uneven job durations: Gittins-index
+        scheduling, LAS
+    3.​ Predictable, recurring inference or analytics jobs: Static reservations, SJF, dynamic
+        SJF
+    4.​ Mixed GPU types or generations: Gavel-style throughput-normalized allocation;
+        two-stage matching/prediction + standard scheduling
+    5.​ Multi-tenant cloud clusters: DRF, Themis-style auction/fair-share allocation, often with
+        an inner SJF loop
+    6.​ Long-running PDE/HPC simulations with predictable communication: Static bin
+        packing and communication-aware MILP
+    7.​ Large, bursty, heterogeneous workloads: Hybrid schedulers: heuristic placement plus
+        ML prediction
+
+Suitability is different to our goal of maximizing GPU utilization. Suitability in the paper is defined
+as finding the best algorithm for the priority objective of the environment, which includes metrics
+such as: fairness, latency, deadlines, energy, topology locality, or utilization
+
+2. https://arxiv.org/html/2205.11913v3 - GPU scheduling algorithms for Deep Learning
+    -​ Tiersias - Least attained service (LAS)
+             -​ Prioritize jobs that have consumed the least GPU service so far
+             -​ Jobs are stored in a priority queue where higher priority jobs run first
+    -​ Gandiva - time slicing, migration, and GPU sharing
+             -​ Exploiting the repetitive structure of deep learning training so can profile a few
+                 iterations and know better how each uses GPU resources
+             -​ Thus, can move jobs between GPUs to improve placement and pack compatible
+                 jobs into same GPU
+    -​ Gavel - heterogeneity-aware scheduling​
+             -​ Schedule jobs efficiently when datacenter has different GPU types
+             -​ Considers how fast each job runs on each GPU type
+<PARSED TEXT FOR PAGE: 3 / 6>
+           -​ First characterizes job throughput on different types and then constructs
+              optimization problem using those throughputs
+   -​   Optimus - marginal-benefit GPU allocation
+           -​ Dynamically allocate GPUs to training jobs based on how much additional
+              training progress they provide
+
+3. https://arxiv.org/pdf/2508.01002 - optimal GPU scheduling algorithm for inference
+    -​ RAD (Resource-Aware Dynamic Scheduler)
+             -​ Maximize number of LLM inference requests a GPU can sustainably process per
+                 second
+             -​ Optimize batch sizes and dynamically switch between prefill and decode
+             -​ Focuses on throughput and not individual request latency
+    -​ SLAI (SLO aware LLM inference scheduler)
+             -​ Minimize median Time to First Token while satisfying different requests Time
+                 between token requirements
+             -​ Better than RAD for considering latency
+             -​ Not every decode request needs to be processed immediately
+             -​ Deadline aware decode scheduling
+                     -​ Doesn’t process every active decode request but prioritizes requests
+                         closer to the deadline
+             -​ Shortest prefill first
+                     -​ Prioritize prefill requests with shorter prompts
+             -​ Dynamic gpu memory awareness
+                     -​ Defer noncritical decodes longer and prioritize prefill
+4. https://www.vldb.org/pvldb/vol7/p1011-wang.pdf - Query processing with GPUs
+    -​ Databases accelerate operations like filtering, joining, sorting, aggregation using a GPU
+    -​ Running a single query on a GPU wastes a lot of resources so want to overlap query
+        executions
+    -​ MultiQx-GPU - resource management system with two main components
+             -​ Query scheduler algorithm
+                     -​ Decides which queries should run concurrently and how many at once
+                     -​ Weighted device memory demand (average memory over time)
+                     -​ If weighted demand exceeds capacity, then postpones query
+             -​ Device memory manager
+                     -​ Decides which data should remain in gpu memory and which should be
+                         swapped to cpu
+                     -​ Instead of LRU (which evicts least recently accessed data), evict the
+                         region with lowest cost for transferring
+5. https://ieeexplore.ieee.org/document/5681495 - heterogeneous tasks scheduling for monte
+carlo simulations
+    -​ Dynamically assigns Monte carlo tasks among CPU, GPU, FPGA and cpu workers.
+    1.​ Constant size scheduling algorithms: every worker receives the same size of task
+    2.​ Linear incremental size: a workers next task is incremented by the same constant
+    3.​ Exponential incremental policy: increases the task size exponentially
+<PARSED TEXT FOR PAGE: 4 / 6>
+   -​   possible mixed, energy-equal, and cache-aware policies can be investigated but was not
+        actually investigated in this paper.
+
+
+Next steps:
+
+
+
+
+Data Centers/GPUs
+   -​   Enterprise
+           -​ Finance, Healthcare, Governments
+   -​   Hyperscale
+           -​ Could be colo, massive scale
+   -​   Colocation
+           -​ Any company that doesn’t want to build their own, many companies lease same
+               data center
+           -​ Edge
+   -​   Edge
+           -​ Minimize latency, AR/VR, Autonomous vehicles/robotics, Cloudflare
+   -​   Major Data centers: https://datacentremagazine.com/top10/top-10-biggest-data-centres
+           -​ China Mobile Inner Mongolia
+                   -​ The company’s Hohhot Data Center has a total computing power of 6.7
+                        EFLOPS, or 6.7 billion floating-point operations per second and deploys
+                        around 20,000 artificial intelligence (AI) accelerator cards.
+           -​ Citadel Campus Reno (Hyperscale colo)
+                   -​ 1.4 million square feet and 130 megawatts (MW) of power capacity.
+                   -​ Renewable energy
+           -​ Rise of hyperscale data centers (cloud computing) as opposed to enterprise
+               (private)
+   -​   Uptime Institute Tier system:
+           -​ Tier III: Concurrently Maintainable
+                   -​ Max 1.6 hr downtime per year
+           -​ Tier IV: Fault tolerant
+                   -​ Max 26 minutes downtime per year
+GPUS:
+<PARSED TEXT FOR PAGE: 5 / 6>
+ Spec / Feature          NVIDIA H100 /       NVIDIA Blackwell     Huawei Ascend
+                         H200                B200                 910B / 950
+
+
+
+ Primary Region          US / Global         US / Global          China (Inner
+                                                                  Mongolia, etc.)
+
+
+
+ Transistor Count        80 Billion          208 Billion          ~30–50 Billion
+
+
+
+ Max Precision           2 PFLOPS            20 PFLOPS (FP4)      ~376 TFLOPS (FP16)
+ Compute                 (FP8)
+
+
+
+ Memory Capacity         80 GB – 141         192 GB HBM3e         32 GB – 64 GB
+                         GB HBM3/e                                HBM2e/HBM3
+
+
+
+ Memory                  3.35 – 4.8 TB/s     8.0 TB/s             1.2 – 2.0 TB/s
+ Bandwidth
+
+
+
+ Power                   700W per GPU        700W – 1,000W        350W – 500W per
+ Consumption                                 per GPU              chip
+
+
+
+ Cooling                 Air / Rear-door /   Direct-to-Chip       Air / Hybrid Liquid
+ Requirement             Liquid              Liquid Cooling       Cooling
+
+
+
+
+Software design primarily affects different Streaming Multiprocessors compute usage and
+memory bandwidth (throughput of VRAM -> GPU SM registers.
+Performance bottlenecked by Arithmetic intensity of software.
+<PARSED TEXT FOR PAGE: 6 / 6>
+Memory-bound vs Compute-bound. If operation is not intense enough, the loading speed
+(Memory bandwidth) is what constrains the speed.
+https://rocm.docs.amd.com/projects/HIP/en/develop/understand/performance_optimization.html
+
+
+
+Extra Research
+
+Didnt use this but this paper looks super interesting -
+https://www.osti.gov/servlets/purl/1265534
+
+
+Network applications (143 Connection) and Conclusion:
+https://hedgehog.cloud/blog/the-anatomy-of-a-training-job-where-your-billion-dollar-gpus-actuall
+y-spend-their-time
+As we explored and simulated how scheduling jobs affect the utilization of GPUs in a data
+center we can see that the network doesn't just connect GPUs, but it also determines whether
+they fulfill their potential or waste it. Every millisecond of additional latency in collective
+operations multiplies across millions of iterations. Every dropped packet triggers exponential
+backoff algorithms that cascade through the entire system.
+
+Whether you're building infrastructure for the next trillion-parameter frontier model or optimizing
+edge AI for real-time industrial control, understanding where training jobs spend their time is the
+foundation for network architecture decisions
+
+https://beei.org/index.php/EEI/article/view/2812 - CPU scheduling algorithms
+

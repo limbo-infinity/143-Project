@@ -1,0 +1,12 @@
+# Every scenario selects explicit policies in its own YAML. Five paired seeds each.
+schema_version: 1
+name: core_proposal_comparison
+experiments:
+  - {name: training_small, config: ../configs/training_small.yaml}
+  - {name: training_large, config: ../configs/training_large.yaml}
+  - {name: training_mixed, config: ../configs/training_mixed.yaml}
+  - {name: training_bursty, config: ../configs/training_bursty.yaml}
+  - {name: training_heterogeneous, config: ../configs/training_heterogeneous.yaml}
+  - {name: inference_chat, config: ../configs/inference_chat.yaml}
+  - {name: database_analytics, config: ../configs/database_analytics.yaml}
+  - {name: training_network, config: ../configs/training_network.yaml}

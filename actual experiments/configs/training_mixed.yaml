@@ -1,0 +1,44 @@
+# Synthetic controlled experiment; values are assumptions, not hardware measurements.
+schema_version: 1
+name: training_mixed
+mode: training
+seeds: [1, 2, 3, 4, 5]  # Reuse each seed's identical jobs for every scheduler.
+time_unit: minutes  # Durations and arrivals below are normalized to seconds internally.
+sources:
+  - ../sources/gpu_scheduling_parameters.md
+  - ../sources/TOMMASO_HANDOFF.md
+  - ../sources/proposal_extracted.txt
+cluster:
+  nodes:
+    # Exactly eight identical GPU slots; two nodes expose placement/network experiments.
+    - {id: node-0, type: synthetic, gpus: 4, memory_gb: 40, speed: 1, idle_watts: 50, busy_watts: 300}
+    - {id: node-1, type: synthetic, gpus: 4, memory_gb: 40, speed: 1, idle_watts: 50, busy_watts: 300}
+  network:
+    inter_node_gbps: 100
+    intra_node_gbps: 600
+    latency_us: 5  # Explicit microseconds; unaffected by time_unit.
+  cooling:
+    pue: 1.2  # Sensitivity assumption for the GPU-power energy proxy.
+    compute_factor: 1  # PUE alone does not change execution speed.
+simulation:
+  horizon: null  # Drain the workload; set a common window to study censored jobs.
+  target_utilization: 0.70  # Research target, not a guaranteed result.
+workload:
+  generator: mixed
+  count: 100
+  small_count: 75  # Exact composition: 75 small and 25 large, then shuffle.
+  small_duration: [2, 10]
+  large_gpu_choices: [4, 8]
+  large_duration: [60, 180]
+  duration_quantum: 1
+  mean_interarrival: 28.83
+  active_fraction: 0.90  # Assumed arithmetic-active fraction; not specified in the parameter sheet.
+  memory_gb: 16  # Per allocated GPU; synthetic feasibility assumption.
+  communication_gb: 0  # Preserve the parameter sheet's fixed job durations.
+  collective_steps: 0
+schedulers:
+  - {name: fifo, placement: pack}
+  - {name: sjf, placement: pack}
+  - {name: easy_backfill, placement: pack}
+  - {name: tiresias_las, placement: pack}  # Handoff admission variant, without preemption.
+model: {}

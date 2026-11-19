@@ -1,0 +1,36 @@
+# Synthetic per-job throughput profiles demonstrate Gavel-inspired greedy placement.
+schema_version: 1
+name: training_heterogeneous
+mode: training
+seeds: [1, 2, 3, 4, 5]
+time_unit: seconds
+sources:
+  - ../sources/TOMMASO_HANDOFF.md
+  - ../sources/research_notes_extracted.txt
+  - ../sources/proposal_extracted.txt
+cluster:
+  nodes:
+    # Type labels do not imply calibrated A100/V100 hardware performance.
+    - {id: a100-node, type: A100, gpus: 2, memory_gb: 40, speed: 1, idle_watts: 50, busy_watts: 300}
+    - {id: v100-node, type: V100, gpus: 2, memory_gb: 16, speed: 1, idle_watts: 35, busy_watts: 250}
+  network: {inter_node_gbps: 100, intra_node_gbps: 600, latency_us: 5}
+  cooling: {pue: 1.2, compute_factor: 1}
+simulation:
+  horizon: null
+  target_utilization: 0.70
+workload:
+  generator: heterogeneous_training
+  count: 100
+  mean_interarrival: 20
+  work: [100, 300]  # Dimensionless work units; every generated job requests one GPU.
+  throughput_profiles:
+    - {A100: 2, V100: 1}  # Progress units/second; explicit per-second units are not converted.
+    - {A100: 1.2, V100: 1}
+  active_fraction: 0.90  # Synthetic compute-active fraction, distinct from occupancy.
+  memory_gb: 8
+  communication_gb: 0
+  collective_steps: 0
+schedulers:
+  - {name: fifo, placement: pack}  # Same throughput-dependent execution model for both policies.
+  - {name: gavel_greedy, placement: gavel_greedy}  # Greedy placement, not full Gavel fairness optimization.
+model: {}

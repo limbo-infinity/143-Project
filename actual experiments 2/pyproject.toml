@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gpu-experiments-143"
+version = "1.0.0"
+description = "YAML-driven GPU scheduling experiments across training, inference and database workloads"
+requires-python = ">=3.10"
+dependencies = ["PyYAML>=6.0,<7"]
+
+[project.optional-dependencies]
+plots = ["matplotlib>=3.7,<4"]
+
+[project.scripts]
+gpu-experiments = "gpu_experiments.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["gpu_experiments*"]

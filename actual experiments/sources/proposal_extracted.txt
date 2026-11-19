@@ -1,0 +1,81 @@
+<PARSED TEXT FOR PAGE: 1 / 2>
+Project Proposal
+   -​ Project Goal
+           -​ Optimize for X% GPU Utilization in case study Data Centers
+   -​ Method
+           -​ How will you approach the problem, study this, analyze/prove that, or
+              simulate/evaluate ideas
+                 -​ Case study like structure, choose factors to focus on
+                          -​ Specific data center
+                          -​ Explore industry specific job scheduling scenarios
+                 -​ Simulating a variety of task scheduling algorithms to determine how one
+                     can optimize for 70% GPU utilization in a data center.
+                 -​ Look into algorithms and changing factors like size (scheduling algorithms
+                     that achieve the best balance between GPU utilization and job completion
+                     time, FIFO, shortest-job first, backfilling)
+                 -​ Scheduling algorithms:
+                     https://www.redwood.com/article/job-scheduling-algorithms/
+                          -​ Or energy aware gpu utilization? Ex: delay some jobs when
+                              electricity is cheaper
+                 -​ What changes with different size data centers?
+                          -​ Different distribution of GPUs
+                          -​ Distribution of task complexity
+                                  -​ E.g. training 1 big model vs many small tasks
+                                  -​ Training the model vs inference (computing on trained
+                                      weights)
+                          -​ How to change scheduling according to data center task
+                              complexity/parallelizable distribution
+                 -​ How different methods of cooling GPUS affect performance
+                          -​ Air cooling
+                          -​ Water cooling
+                          -​ Free air cooling
+​
+   -​ Expected Outline
+           -​ Avoids letting expensive compute sit idle (less wasted infrastructure, avoid
+              buying/using more hardware)
+           -​
+
+Network applications (143 Connection) and Conclusion:
+https://hedgehog.cloud/blog/the-anatomy-of-a-training-job-where-your-billion-dollar-gpus-actuall
+y-spend-their-time
+As we explored and simulated how scheduling jobs affects the utilization of GPUs in a data
+center we can see that the network doesn't just connect GPUs, but it also determines whether
+they fulfill their potential or waste it. Every millisecond of additional latency in collective
+operations multiplies across millions of iterations. Every dropped packet triggers exponential
+backoff algorithms that cascade through the entire system.
+<PARSED TEXT FOR PAGE: 2 / 2>
+Whether you're building infrastructure for the next trillion-parameter frontier model or optimizing
+edge AI for real-time industrial control, understanding where training jobs spend their time is the
+foundation for network architecture decisions
+
+
+   -​   Timeline:
+
+Week 4: Discover, decide algorithms/factors to analyze, investigate datacenters for case study,
+learn how job scheduling exactly works, investigate how different companies use
+gpus/datacenters
+Pearl: Make list of job scheduling scenarios
+                    -​
+    -​
+
+Karen:
+Tommaso:
+
+
+
+
+Week 5: Toy examples (simple models/start with simple jobs then study more complex, different
+scenarios like a bunch of small jobs then large etc), small simulations
+
+Week 6: Case study of ?? data center, get their stats. Pick 2 data centers and analyze their
+behavior and what scenarios they are likely to encounter.
+
+Week 7: Do simulations of likely scenarios, see what happens with input distribution vs
+utilization
+
+Week 8-9: Project Presentation
+
+Week 10: Final Presentation
+
+Week 11: Report
+

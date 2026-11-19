@@ -1,0 +1,32 @@
+# Synthetic GPU analytics queries with memory admission and bounded shared compute.
+schema_version: 1
+name: database_analytics
+mode: database
+seeds: [1, 2, 3, 4, 5]
+time_unit: seconds
+sources:
+  - ../sources/TOMMASO_HANDOFF.md
+  - ../sources/research_notes_extracted.txt
+  - ../sources/proposal_extracted.txt
+cluster:
+  nodes:
+    - {id: analytics-node, type: synthetic, gpus: 2, memory_gb: 24, speed: 1, idle_watts: 50, busy_watts: 300}
+  network: {inter_node_gbps: 100, intra_node_gbps: 600, latency_us: 5}
+  cooling: {pue: 1.2, compute_factor: 1}
+simulation:
+  horizon: null
+  target_utilization: 0.70
+workload:
+  generator: database
+  count: 100
+  mean_interarrival: 1
+  duration: [2, 10]  # Uncontended runtime; concurrency can lengthen this through compute sharing.
+  duration_quantum: 1  # Inclusive integer seconds, matching the simple synthetic workload model.
+  weighted_memory: [4, 14]  # GB per admitted query, a device-memory pressure proxy.
+  compute_fraction: [0.2, 0.6]  # Per-query GPU demand; aggregate demand is capacity-bounded.
+  active_fraction: 0.85  # Fraction of assigned compute delivering useful arithmetic.
+model:
+  max_concurrent: 4  # Total concurrent queries on each GPU, including already running queries.
+schedulers:
+  - {name: fifo}  # Strict head-of-line admission baseline.
+  - {name: multiqx}  # Memory-aware first-fit admission; no CPU/GPU swapping model.

@@ -1,0 +1,40 @@
+# Request-level synthetic chat serving: prefill, decode, KV residency, and token deadlines.
+schema_version: 1
+name: inference_chat
+mode: inference
+seeds: [1, 2, 3, 4, 5]
+time_unit: seconds
+sources:
+  - ../sources/TOMMASO_HANDOFF.md
+  - ../sources/research_notes_extracted.txt
+  - ../sources/proposal_extracted.txt
+cluster:
+  nodes:
+    - {id: serving-node, type: synthetic, gpus: 2, memory_gb: 40, speed: 1, idle_watts: 50, busy_watts: 300}
+  network: {inter_node_gbps: 100, intra_node_gbps: 600, latency_us: 5}
+  cooling: {pue: 1.2, compute_factor: 1}
+simulation:
+  horizon: null  # A fixed window retains unfinished requests and partial batch accounting.
+  target_utilization: 0.70
+workload:
+  generator: inference
+  count: 80
+  mean_interarrival: 0.05  # Exponential seconds between requests; first arrival is zero.
+  prompt_tokens: [32, 512]
+  output_tokens: [4, 32]
+  memory_gb: 1  # Conservative fixed KV budget/request, held until completion.
+  ttft_slo: 0.5  # Arrival-to-first-emitted-output-token objective.
+  tbt_slo: 0.05  # Per-request time-between-output-token objective.
+model:
+  prefill_tokens_per_second: 10000  # Synthetic service model, not measured device throughput.
+  decode_tokens_per_second: 1500
+  batch_overhead: 0.002  # GPU occupied, no useful compute during this launch overhead.
+  max_batch_size: 8
+  prefill_active_fraction: 0.85
+  decode_active_fraction: 0.45  # Lower useful activity represents memory-limited decode.
+  model_memory_gb: 20  # Resident model budget per serving GPU, separate from request KV memory.
+  slack_threshold: 0.02  # SLAI urgency margin; all time-valued fields use time_unit.
+schedulers:
+  - {name: fifo}
+  - {name: rad}  # Handoff-inspired throughput-scored prefill/decode batch selection.
+  - {name: slai}  # Handoff-inspired decode deadlines and shortest-prefill ordering.
