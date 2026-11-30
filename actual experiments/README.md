@@ -73,3 +73,13 @@ summaries describe variability without claiming formal statistical confidence.
 
 The project-root [AGENTS.md](../AGENTS.md) contains context, run commands,
 extension instructions, invariants and remaining research work.
+
+## Site A Reno and Site B Hohhot results
+
+The uploaded facility and hardware profiles are integrated through a controlled
+32-GPU partition comparison. See [the results](docs/DATACENTER_RESULTS.md) and
+[the modeling assumptions](docs/DATACENTER_STUDY.md). Reproduce the site study with:
+
+```bash
+python3 -m gpu_experiments.site_study studies/datacenters.yaml --output results/datacenters_new
+```

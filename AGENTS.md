@@ -100,6 +100,16 @@ heuristic. Preserve clear distinctions between paper algorithms and adaptations.
 
 ## Remaining research scope
 
+Site A Citadel Reno and Site B China Mobile Hohhot now have a reproducible
+controlled partition study. Run `python3 -m gpu_experiments.site_study
+studies/datacenters.yaml --output results/datacenters_new` from the active folder.
+Read `docs/DATACENTER_STUDY.md` and `docs/DATACENTER_RESULTS.md` before extending
+it. The two uploaded site sources are in `sources/datacenter_topology.yaml` and
+`sources/hardware_profile.yaml`. Main results use equal compute speed on 32 GPUs
+per site to isolate memory/network effects. The FP16 peak-proxy network sensitivity
+is a separate labeled assumption. The full inventories remain metadata, and
+facility calibration still requires measured application profiles and job traces.
+
 Two calibrated data-center case studies still require actual workload traces and
 application profiles. These examples provide controlled architecture/capacity
 experiments, not calibrated real-facility replicas. Preemption, elastic training,

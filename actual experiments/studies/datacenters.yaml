@@ -1,0 +1,49 @@
+# Controlled partitions derived from the uploaded Site A / Site B profiles.
+schema_version: 1
+topology: ../sources/datacenter_topology.yaml
+hardware: ../sources/hardware_profile.yaml
+seeds: [1, 2, 3, 4, 5]
+nodes_per_site: 4  # 32 GPUs/site; report partition results rather than full-facility predictions.
+target_utilization: 0.70
+active_fraction: 0.90  # Synthetic arithmetic-active fraction during training compute.
+pue: 1.20  # Common assumption; cooling architecture alone does not specify a PUE.
+idle_watts: 50  # Source supplies TDP bounds, but no idle-power measurement.
+speed_models:
+  - equal_compute  # Main comparison isolates memory/network differences.
+  - fp16_peak_proxy  # Additional network case only; speed = supplied FP16 peak / 0.376.
+scenarios:
+  - small
+  - large
+  - mixed
+  - bursty
+  - network
+  - inference
+  - database
+training:
+  count: 100
+  small_duration_minutes: [2, 10]
+  large_duration_minutes: [60, 180]
+  large_gpu_choices: [16, 32]  # Half/full partition gangs expose inter-node communication.
+  small_count: 75
+  small_gap_minutes: 0.235  # Original 0.94-minute gap scaled from 8 to 32 GPUs.
+  large_gap_minutes: 112.5
+  mixed_gap_minutes: 28.30078125  # Approx. 80% expected compute demand on 32 GPUs.
+  burst_size: 10
+  burst_interval_minutes: 283.0078125
+  memory_gb: 32  # Per GPU; fits both supplied memory capacities.
+  communication_gb: 30000  # Extra collective payload per network-study job only.
+  collective_steps: 10000
+inference:
+  count: 240
+  mean_interarrival_seconds: 0.002
+  model_memory_gb: 48  # Deliberately exposes the 64 GB vs 192 GB memory constraint.
+  request_memory_gb: 4
+  prefill_tokens_per_second: 10000
+  decode_tokens_per_second: 1500
+  batch_overhead_seconds: 0.002
+  max_batch_size: 8
+database:
+  count: 240
+  mean_interarrival_seconds: 0.03
+  weighted_memory_gb: [16, 48]  # Fixed per-query memory pressure.
+  max_concurrent: 4

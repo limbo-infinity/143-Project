@@ -1,0 +1,48 @@
+$schema: "http://json-schema.org/draft-07/schema#"
+title: HardwareProfilesConfig
+version: "2.1"
+gpu_profiles:
+  - gpu_model: "B200"
+    vendor: "NVIDIA"
+    architecture: "Blackwell"
+    memory:
+      # RESTRICTION: High VRAM capacity ceiling (192 GB) allows large model/simulation states per chip
+      capacity_gb: 192
+      memory_type: "HBM3e"
+      # RESTRICTION: High memory bus bandwidth (8.0 TB/s) alleviates bandwidth-bound arithmetic bottlenecks
+      bandwidth_tbps: 8.0
+    compute_precision_pflops:
+      # RESTRICTION: Native hardware support for ultra-low precision (FP4/FP8 acceleration)
+      fp4: 20.0
+      fp8: 10.0
+      fp16: 5.0
+      tf32: 2.5
+      fp64: 0.04
+    thermal_limits:
+      min_tdp_watts: 700
+      max_tdp_watts: 1000
+      thermal_throttling_temp_c: 85
+      required_cooling: "direct_to_chip_liquid"
+
+  - gpu_model: "Ascend_910B"
+    vendor: "Huawei"
+    architecture: "DaVinci-2"
+    memory:
+      # RESTRICTION: Hard VRAM capacity ceiling (64 GB) – jobs requiring >64 GB will fail placement on Site B
+      capacity_gb: 64
+      memory_type: "HBM3"
+      # RESTRICTION: Lower HBM bandwidth (2.0 TB/s) increases memory transfer latency for low-intensity workloads
+      bandwidth_tbps: 2.0
+    compute_precision_pflops:
+      # RESTRICTION: Zero native FP4/FP8 compute support; attempting these workloads forces software emulation/upcasting
+      fp4: 0.0
+      fp8: 0.0
+      fp16: 0.376
+      tf32: 0.0
+      fp64: 0.015
+    thermal_limits:
+      min_tdp_watts: 350
+      max_tdp_watts: 500
+      # RESTRICTION: Lower thermal throttling ceiling (75°C) triggers clock down-scaling under dense backfilling
+      thermal_throttling_temp_c: 75
+      required_cooling: "air_hybrid_liquid"

@@ -1,0 +1,45 @@
+$schema: "http://json-schema.org/draft-07/schema#"
+title: DatacenterTopologyConfig
+version: "2.1"
+sites:
+  - site_id: "site-a-reno"
+    name: "Citadel Campus Reno"
+    topology_type: "hyperscale_colo"
+    uptime_tier: "Tier_IV"
+    power_and_cooling:
+      total_power_mw: 130.0
+      # RESTRICTION: Direct-to-chip liquid cooling allows high thermal envelope per rack
+      cooling_architecture: "direct_to_chip_liquid"
+      max_rack_density_kw: 120.0
+    node_groups:
+      - group_id: "reno-b200-cluster-01"
+        gpu_model: "B200"
+        total_nodes: 128
+        gpus_per_node: 8
+        interconnect:
+          topology: "NVLink-Switch-Fabric"
+          intra_node_bandwidth_gbps: 1800.0
+          # RESTRICTION: High inter-node bandwidth constraint preventing multi-node communication bottlenecks
+          inter_node_bandwidth_gbps: 800.0
+          latency_us: 0.8
+
+  - site_id: "site-b-hohhot"
+    name: "China Mobile Inner Mongolia Hohhot"
+    topology_type: "hyperscale_private"
+    uptime_tier: "Tier_III"
+    power_and_cooling:
+      total_power_mw: 200.0
+      # RESTRICTION: Air/hybrid cooling limits maximum continuous high-load dissipation
+      cooling_architecture: "air_hybrid_liquid"
+      max_rack_density_kw: 45.0
+    node_groups:
+      - group_id: "hohhot-ascend-cluster-01"
+        gpu_model: "Ascend_910B"
+        total_nodes: 2500
+        gpus_per_node: 8
+        interconnect:
+          topology: "Fat-Tree-RoCEv2"
+          intra_node_bandwidth_gbps: 392.0
+          # RESTRICTION: Lower RoCEv2 inter-node bandwidth increases synchronization penalty for distributed jobs
+          inter_node_bandwidth_gbps: 200.0
+          latency_us: 2.4
