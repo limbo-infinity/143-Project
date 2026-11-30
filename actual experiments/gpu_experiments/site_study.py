@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shlex
 from statistics import mean, stdev
 
 import yaml
@@ -134,6 +135,8 @@ def run(study_path, output):
     if output.exists() and any(output.iterdir()):
         raise ValueError(f'Choose a new or empty output directory: {output}')
     study, cases, mappings, sources = build_cases(study_path)
+    if not cases:
+        raise ValueError('Datacenter study must produce at least one case')
     inputs = output / 'inputs'
     inputs.mkdir(parents=True, exist_ok=True)
     write_json(output / 'site_mapping.json', mappings)
@@ -151,11 +154,11 @@ def run(study_path, output):
         all_rows.extend(rows)
         print(f"[{index}/{len(cases)}] {config['name']}: {len(rows)} runs", flush=True)
         write_csv(output / 'summary.csv', all_rows)
-    summarize_results(all_rows, output)
+    summarize_results(all_rows, output, study=study, mappings=mappings, study_path=sources[-1])
     return all_rows
 
 
-def summarize_results(rows, output):
+def summarize_results(rows, output, *, study, mappings, study_path):
     keys = list(dict.fromkeys((r['scenario'], r['speed_model'], r['site_id'], r['scheduler']) for r in rows))
     selected = ['utilization', 'effective_utilization', 'p95_turnaround_seconds', 'mean_queue_wait_seconds',
                 'throughput_per_second', 'duration_seconds', 'energy_kwh', 'mean_ttft_seconds',
@@ -202,50 +205,87 @@ def summarize_results(rows, output):
             raise RuntimeError('Utilization bounds failed')
         if row['unfinished_jobs']:
             raise RuntimeError('Drain run left unfinished jobs')
+    target_percent = 100 * study['target_utilization']
+    seed_count = len(study['seeds'])
+    write_report(table, output, study=study, mappings=mappings, study_path=study_path,
+                 run_count=len(rows), target_percent=target_percent, seed_count=seed_count)
+    plot_results(table, output, mappings=mappings, target_percent=target_percent, seed_count=seed_count)
+
+
+def write_report(table, output, *, study, mappings, study_path, run_count, target_percent, seed_count):
+    seed_label = 'seed' if seed_count == 1 else 'seeds'
     lines = ['# Site A and Site B simulation results', '',
-             'Five paired seeds per policy. Each site uses a four-node, 32-GPU partition from the supplied YAML. '
-             'The source inventories are 1,024 GPUs for Reno and 20,000 for Hohhot. '
-             'These results describe synthetic partition workloads. The default equal-compute comparison '
-             'holds compute speed constant and uses each profile\'s memory and network parameters.', '',
-             '| Scenario | Speed model | Site | Policy | Allocation | Effective | p95 turnaround (s) | 70% target runs |',
-             '|---|---|---|---|---:|---:|---:|---:|']
+             f'{seed_count} paired {seed_label} per policy. These results describe synthetic workloads '
+             'on the simulated site partitions.', '',
+             '| Site | Simulated nodes | Simulated GPUs | Source GPUs |',
+             '|---|---:|---:|---:|']
+    for site in mappings:
+        lines.append(f"| {site['site_id']} | {site['simulated_nodes']:,} | "
+                     f"{site['simulated_gpus']:,} | {site['source_total_gpus']:,} |")
+    if any(item['speed_model'] == 'equal_compute' for item in table):
+        lines.extend(['', 'The equal-compute comparison holds compute speed constant and uses each '
+                      'profile’s memory and network parameters.'])
+    lines.extend(['', f'| Scenario | Speed model | Site | Policy | Allocation | Effective | p95 turnaround (s) | '
+                  f'{target_percent:.12g}% effective target runs |',
+                  '|---|---|---|---|---:|---:|---:|---:|'])
     for item in table:
         lines.append(f"| {item['scenario']} | {item['speed_model']} | {item['site_id']} | {item['scheduler']} | "
                      f"{item['utilization']:.2%} | {item['effective_utilization']:.2%} | "
-                     f"{item['p95_turnaround_seconds']:.3f} | {item['runs_meeting_effective_target']}/5 |")
-    lines.extend(['', f"Verified {len(rows)} completed runs with paired inputs and bounded GPU accounting.", '',
-                  'The FP16 peak-proxy sensitivity uses the supplied 5.0/0.376 speed ratio for B200. '
-                  'Peak specifications supply a hypothetical speed multiplier and require application calibration. '
-                  'Power uses supplied maximum TDP, assumed 50 W idle/GPU and common PUE 1.2. '
+                     f"{item['p95_turnaround_seconds']:.3f} | {item['runs_meeting_effective_target']}/{item['seeds']} |")
+    lines.extend(['', f'Verified {run_count} completed runs with paired inputs and bounded GPU accounting.'])
+    if any(item['speed_model'] == 'fp16_peak_proxy' for item in table):
+        multipliers = ', '.join(f"{site['site_id']} {site['fp16_peak_proxy_speed']:.6g}×" for site in mappings)
+        lines.extend(['', f'The FP16 peak-proxy sensitivity applies hypothetical speed multipliers '
+                      f'derived from the supplied FP16 peaks ({multipliers}). These speeds require '
+                      'application calibration.'])
+    package_root = Path(__file__).resolve().parents[1]
+    if study_path.is_relative_to(package_root):
+        study_path = study_path.relative_to(package_root)
+    lines.extend(['', f"Power uses supplied maximum TDP, assumed {study['idle_watts']:g} W idle/GPU "
+                  f"and common PUE {study['pue']:g}. "
                   'Thermal thresholds, rack limits, site power caps and detailed fabric topology are recorded '
                   'as source metadata and have no dynamic model in these runs.', '',
                   'Run again from the active simulator directory:', '', '```bash',
-                  'python3 -m gpu_experiments.site_study studies/datacenters.yaml --output results/datacenters_new',
+                  f'python3 -m gpu_experiments.site_study {shlex.quote(str(study_path))} --output results/datacenters_new',
                   '```', ''])
-    (output / 'RESULTS.md').write_text('\n'.join(lines))
-    plot_results(table, output)
+    (output / 'RESULTS.md').write_text('\n'.join(lines), encoding='utf-8')
 
 
-def plot_results(table, output):
+def plot_results(table, output, *, mappings, target_percent, seed_count):
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
-    scenarios = ['small', 'large', 'mixed', 'bursty', 'network', 'inference', 'database']
-    fig, axes = plt.subplots(2, 4, figsize=(17, 8), layout='constrained')
+
+    speed_models = {r['speed_model'] for r in table}
+    speed_model = 'equal_compute' if 'equal_compute' in speed_models else 'fp16_peak_proxy'
+    chart_rows = [r for r in table if r['speed_model'] == speed_model]
+    scenarios = list(dict.fromkeys(r['scenario'] for r in chart_rows))
+    columns = min(len(scenarios), 4)
+    grid_rows = (len(scenarios) + columns - 1) // columns
+    fig, axes = plt.subplots(grid_rows, columns, figsize=(max(5.5, 4.25 * columns), 3.6 * grid_rows + .8),
+                             squeeze=False, layout='constrained')
+    width = .76 / len(mappings)
     for ax, scenario in zip(axes.flat, scenarios):
-        subset = [r for r in table if r['scenario'] == scenario and r['speed_model'] == 'equal_compute']
+        subset = [r for r in chart_rows if r['scenario'] == scenario]
         policies = list(dict.fromkeys(r['scheduler'] for r in subset))
-        for site, offset, color in [('site-a-reno', -.19, '#137e80'), ('site-b-hohhot', .19, '#ce793f')]:
-            values = [next(r['effective_utilization'] for r in subset if r['site_id'] == site and r['scheduler'] == p)*100 for p in policies]
-            ax.bar([i+offset for i in range(len(policies))], values, width=.38, color=color, label=site)
-        ax.axhline(70, color='gray', linestyle='--', linewidth=1)
+        utilization = {(r['site_id'], r['scheduler']): 100 * r['effective_utilization'] for r in subset}
+        ax.set_prop_cycle(color=['#137e80', '#ce793f'])
+        for index, site in enumerate(mappings):
+            site_id = site['site_id']
+            offset = width * (index - (len(mappings) - 1) / 2)
+            ax.bar([i + offset for i in range(len(policies))], [utilization[site_id, p] for p in policies],
+                   width=width, label=site_id)
+        ax.axhline(target_percent, color='gray', linestyle='--', linewidth=1, label=f'{target_percent:.12g}% target')
         ax.set(title=scenario, ylim=(0, 100), ylabel='Effective utilization (%)')
         ax.set_xticks(range(len(policies)), policies, rotation=35, ha='right', fontsize=7)
         ax.spines[['top', 'right']].set_visible(False)
-    axes.flat[-1].axis('off')
+    for ax in axes.flat[len(scenarios):]:
+        ax.set_visible(False)
     handles, labels = axes.flat[0].get_legend_handles_labels()
-    axes.flat[-1].legend(handles, labels, loc='center')
-    fig.suptitle('Reno and Hohhot · 32-GPU partitions · equal compute speed · five-seed means')
+    fig.legend(handles, labels, loc='outside lower center', ncols=len(labels), fontsize=8)
+    partitions = ' · '.join(f"{site['site_id']}: {site['simulated_gpus']:,} GPUs" for site in mappings)
+    seeds = '1 seed' if seed_count == 1 else f'{seed_count} seeds'
+    fig.suptitle(f'Effective utilization · {speed_model.replace("_", " ")}\n{partitions} · {seeds}')
     fig.savefig(output / 'site_comparison.png', dpi=160)
     plt.close(fig)
 

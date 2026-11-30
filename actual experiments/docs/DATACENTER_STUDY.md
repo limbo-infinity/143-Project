@@ -103,5 +103,7 @@ alongside throughput, turnaround, TTFT, SLO misses and modeled energy.
 The output root contains `RESULTS.md`, `site_comparison.csv`, `site_comparison.png`,
 `site_mapping.json` and all per-case raw evidence under `runs/`. CSV times are
 seconds. Per-case `summary.csv` and `aggregated.csv` retain the standard simulator
-metrics. Main comparison values and the peak-proxy sensitivity have explicit
-labels so their assumptions remain visible.
+metrics. The report uses the executed study’s seed counts, site inventories,
+partition sizes, utilization target, and power assumptions. The chart shows the
+executed equal-compute scenarios when available and the FP16 peak-proxy scenario
+when that is the only speed model. Its reference line marks the configured target.
